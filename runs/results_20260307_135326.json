@@ -1,0 +1,99 @@
+{
+    "run_name": "20260307_135326",
+    "train_subjects": [
+        "s07",
+        "s11",
+        "s13",
+        "s03",
+        "s12",
+        "s17",
+        "s05",
+        "s21",
+        "s08",
+        "s02",
+        "s06",
+        "s14",
+        "s19",
+        "s20",
+        "s04",
+        "s10",
+        "s01",
+        "s22"
+    ],
+    "test_subjects": [
+        "s18",
+        "s16",
+        "s15",
+        "s23",
+        "s09"
+    ],
+    "window_size": 50,
+    "window_shift": 25,
+    "training_data_shape": {
+        "X": [
+            7902,
+            50,
+            6
+        ],
+        "Y": [
+            7902
+        ]
+    },
+    "testing_data_shape": {
+        "X_test": [
+            2129,
+            50,
+            6
+        ],
+        "Y_test": [
+            2129
+        ]
+    },
+    "scaling": "Scaling with sensor ranges",
+    "model_summary": "{\"class_name\": \"Functional\", \"config\": {\"name\": \"model_12\", \"layers\": [{\"class_name\": \"InputLayer\", \"config\": {\"batch_input_shape\": [null, 50, 6], \"dtype\": \"float32\", \"sparse\": false, \"ragged\": false, \"name\": \"input_13\"}, \"name\": \"input_13\", \"inbound_nodes\": []}, {\"class_name\": \"SeparableConv1D\", \"config\": {\"name\": \"separable_conv1d_33\", \"trainable\": true, \"dtype\": \"float32\", \"filters\": 8, \"kernel_size\": [3], \"strides\": [1], \"padding\": \"same\", \"data_format\": \"channels_last\", \"dilation_rate\": [1], \"groups\": 1, \"activation\": \"relu\", \"use_bias\": true, \"kernel_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"bias_initializer\": {\"class_name\": \"Zeros\", \"config\": {}, \"shared_object_id\": 3}, \"kernel_regularizer\": null, \"bias_regularizer\": null, \"activity_regularizer\": null, \"kernel_constraint\": null, \"bias_constraint\": null, \"depth_multiplier\": 1, \"depthwise_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"pointwise_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"depthwise_regularizer\": null, \"pointwise_regularizer\": null, \"depthwise_constraint\": null, \"pointwise_constraint\": null}, \"name\": \"separable_conv1d_33\", \"inbound_nodes\": [[[\"input_13\", 0, 0, {}]]]}, {\"class_name\": \"MaxPooling1D\", \"config\": {\"name\": \"max_pooling1d_21\", \"trainable\": true, \"dtype\": \"float32\", \"strides\": [2], \"pool_size\": [2], \"padding\": \"valid\", \"data_format\": \"channels_last\"}, \"name\": \"max_pooling1d_21\", \"inbound_nodes\": [[[\"separable_conv1d_33\", 0, 0, {}]]]}, {\"class_name\": \"SeparableConv1D\", \"config\": {\"name\": \"separable_conv1d_34\", \"trainable\": true, \"dtype\": \"float32\", \"filters\": 12, \"kernel_size\": [3], \"strides\": [1], \"padding\": \"same\", \"data_format\": \"channels_last\", \"dilation_rate\": [1], \"groups\": 1, \"activation\": \"relu\", \"use_bias\": true, \"kernel_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"bias_initializer\": {\"class_name\": \"Zeros\", \"config\": {}, \"shared_object_id\": 9}, \"kernel_regularizer\": null, \"bias_regularizer\": null, \"activity_regularizer\": null, \"kernel_constraint\": null, \"bias_constraint\": null, \"depth_multiplier\": 1, \"depthwise_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"pointwise_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"depthwise_regularizer\": null, \"pointwise_regularizer\": null, \"depthwise_constraint\": null, \"pointwise_constraint\": null}, \"name\": \"separable_conv1d_34\", \"inbound_nodes\": [[[\"max_pooling1d_21\", 0, 0, {}]]]}, {\"class_name\": \"MaxPooling1D\", \"config\": {\"name\": \"max_pooling1d_22\", \"trainable\": true, \"dtype\": \"float32\", \"strides\": [2], \"pool_size\": [2], \"padding\": \"valid\", \"data_format\": \"channels_last\"}, \"name\": \"max_pooling1d_22\", \"inbound_nodes\": [[[\"separable_conv1d_34\", 0, 0, {}]]]}, {\"class_name\": \"SeparableConv1D\", \"config\": {\"name\": \"separable_conv1d_35\", \"trainable\": true, \"dtype\": \"float32\", \"filters\": 18, \"kernel_size\": [3], \"strides\": [1], \"padding\": \"same\", \"data_format\": \"channels_last\", \"dilation_rate\": [1], \"groups\": 1, \"activation\": \"relu\", \"use_bias\": true, \"kernel_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"bias_initializer\": {\"class_name\": \"Zeros\", \"config\": {}, \"shared_object_id\": 15}, \"kernel_regularizer\": null, \"bias_regularizer\": null, \"activity_regularizer\": null, \"kernel_constraint\": null, \"bias_constraint\": null, \"depth_multiplier\": 1, \"depthwise_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"pointwise_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"depthwise_regularizer\": null, \"pointwise_regularizer\": null, \"depthwise_constraint\": null, \"pointwise_constraint\": null}, \"name\": \"separable_conv1d_35\", \"inbound_nodes\": [[[\"max_pooling1d_22\", 0, 0, {}]]]}, {\"class_name\": \"MaxPooling1D\", \"config\": {\"name\": \"max_pooling1d_23\", \"trainable\": true, \"dtype\": \"float32\", \"strides\": [2], \"pool_size\": [2], \"padding\": \"valid\", \"data_format\": \"channels_last\"}, \"name\": \"max_pooling1d_23\", \"inbound_nodes\": [[[\"separable_conv1d_35\", 0, 0, {}]]]}, {\"class_name\": \"SeparableConv1D\", \"config\": {\"name\": \"separable_conv1d_36\", \"trainable\": true, \"dtype\": \"float32\", \"filters\": 27, \"kernel_size\": [3], \"strides\": [1], \"padding\": \"same\", \"data_format\": \"channels_last\", \"dilation_rate\": [1], \"groups\": 1, \"activation\": \"relu\", \"use_bias\": true, \"kernel_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"bias_initializer\": {\"class_name\": \"Zeros\", \"config\": {}, \"shared_object_id\": 21}, \"kernel_regularizer\": null, \"bias_regularizer\": null, \"activity_regularizer\": null, \"kernel_constraint\": null, \"bias_constraint\": null, \"depth_multiplier\": 1, \"depthwise_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"pointwise_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"depthwise_regularizer\": null, \"pointwise_regularizer\": null, \"depthwise_constraint\": null, \"pointwise_constraint\": null}, \"name\": \"separable_conv1d_36\", \"inbound_nodes\": [[[\"max_pooling1d_23\", 0, 0, {}]]]}, {\"class_name\": \"GlobalAveragePooling1D\", \"config\": {\"name\": \"global_average_pooling1d_12\", \"trainable\": true, \"dtype\": \"float32\", \"data_format\": \"channels_last\", \"keepdims\": false}, \"name\": \"global_average_pooling1d_12\", \"inbound_nodes\": [[[\"separable_conv1d_36\", 0, 0, {}]]]}, {\"class_name\": \"Dense\", \"config\": {\"name\": \"dense_24\", \"trainable\": true, \"dtype\": \"float32\", \"units\": 40, \"activation\": \"relu\", \"use_bias\": true, \"kernel_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"bias_initializer\": {\"class_name\": \"Zeros\", \"config\": {}}, \"kernel_regularizer\": null, \"bias_regularizer\": null, \"activity_regularizer\": null, \"kernel_constraint\": null, \"bias_constraint\": null}, \"name\": \"dense_24\", \"inbound_nodes\": [[[\"global_average_pooling1d_12\", 0, 0, {}]]]}, {\"class_name\": \"Dense\", \"config\": {\"name\": \"dense_25\", \"trainable\": true, \"dtype\": \"float32\", \"units\": 5, \"activation\": \"softmax\", \"use_bias\": true, \"kernel_initializer\": {\"class_name\": \"GlorotUniform\", \"config\": {\"seed\": null}}, \"bias_initializer\": {\"class_name\": \"Zeros\", \"config\": {}}, \"kernel_regularizer\": null, \"bias_regularizer\": null, \"activity_regularizer\": null, \"kernel_constraint\": null, \"bias_constraint\": null}, \"name\": \"dense_25\", \"inbound_nodes\": [[[\"dense_24\", 0, 0, {}]]]}], \"input_layers\": [[\"input_13\", 0, 0]], \"output_layers\": [[\"dense_25\", 0, 0]]}, \"keras_version\": \"2.8.0\", \"backend\": \"tensorflow\"}",
+    "report": {
+        "SEATED": {
+            "precision": 0.6473429951690821,
+            "recall": 0.788235294117647,
+            "f1-score": 0.7108753315649867,
+            "support": 170.0
+        },
+        "STANDING_UP": {
+            "precision": 0.28169014084507044,
+            "recall": 0.2597402597402597,
+            "f1-score": 0.2702702702702703,
+            "support": 231.0
+        },
+        "WALKING": {
+            "precision": 0.7923844061650045,
+            "recall": 0.8428158148505304,
+            "f1-score": 0.8168224299065421,
+            "support": 1037.0
+        },
+        "TURNING": {
+            "precision": 0.8053097345132744,
+            "recall": 0.8310502283105022,
+            "f1-score": 0.8179775280898877,
+            "support": 438.0
+        },
+        "SITTING_DOWN": {
+            "precision": 0.4090909090909091,
+            "recall": 0.2490118577075099,
+            "f1-score": 0.3095823095823096,
+            "support": 253.0
+        },
+        "accuracy": 0.7022076092062001,
+        "macro avg": {
+            "precision": 0.5871636371566681,
+            "recall": 0.5941706909452898,
+            "f1-score": 0.5851055738827993,
+            "support": 2129.0
+        },
+        "weighted avg": {
+            "precision": 0.6825021252343255,
+            "recall": 0.7022076092062001,
+            "f1-score": 0.6890204698164676,
+            "support": 2129.0
+        }
+    }
+}
