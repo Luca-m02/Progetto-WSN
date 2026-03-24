@@ -1,0 +1,75 @@
+{
+    "train_subjects": [
+        "s13",
+        "s02",
+        "s14",
+        "s06",
+        "s03",
+        "s12",
+        "s21",
+        "s04",
+        "s05",
+        "s19",
+        "s17",
+        "s22",
+        "s23",
+        "s08",
+        "s11",
+        "s15",
+        "s20",
+        "s07"
+    ],
+    "val_subjects": null,
+    "test_subjects": [
+        "s16",
+        "s10",
+        "s01",
+        "s09",
+        "s18"
+    ],
+    "standardized": true,
+    "scaling": null,
+    "window_size": 50,
+    "window_shift": 25,
+    "mapping": {
+        "SEATED": 0,
+        "STANDING_UP": 1,
+        "WALKING": 2,
+        "TURNING": 3,
+        "SITTING_DOWN": 4
+    },
+    "train_shape": {
+        "X": [
+            7962,
+            50,
+            8
+        ],
+        "Y": [
+            7962
+        ],
+        "Y_transition": [
+            7962
+        ]
+    },
+    "val_shape": null,
+    "test_shape": {
+        "X": [
+            2080,
+            50,
+            8
+        ],
+        "Y": [
+            2080
+        ],
+        "Y_transition": [
+            2080
+        ]
+    },
+    "label_distribution_train": {
+        "SEATED": 877,
+        "STANDING_UP": 848,
+        "WALKING": 3629,
+        "TURNING": 1648,
+        "SITTING_DOWN": 960
+    }
+}

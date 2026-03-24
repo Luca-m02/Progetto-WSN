@@ -45,7 +45,7 @@ def scale_all(df, scaling, source, SP_SCALING_RANGES, SW_SCALING_RANGES):
 
 
 #FUNCTION FOR STANDARDIZATION OF THE DICT OF DATAFRAMES
-def standardize_all(df, std=None):
+def standardize_all(df, std=None, col=None):
     if std is None:
         return df, None, None
 
@@ -53,7 +53,7 @@ def standardize_all(df, std=None):
     means = {}
     stds = {}
     
-    for column in ['x_acc', 'y_acc', 'z_acc', 'x_gyro', 'y_gyro', 'z_gyro']:
+    for column in col:
         mean = df_copy[column].mean()
         std_val = df_copy[column].std()
         if std_val != 0:
@@ -64,7 +64,7 @@ def standardize_all(df, std=None):
     return df_copy, pd.Series(means), pd.Series(stds)
 
 
-def windowing_dataset(df, window_size=128, window_shift=64, mapping=None, transition_perc=0.51):
+def windowing_dataset(df, window_size=128, window_shift=64, mapping=None):
     X = []
     y = []
     if_tran = []
@@ -91,7 +91,7 @@ def windowing_dataset(df, window_size=128, window_shift=64, mapping=None, transi
             # label finestra (majority voting)
             window_labels = labels.iloc[start:end]
             values, counts = np.unique(window_labels, return_counts=True)
-            if_tran.append(1 if np.max(counts)/window_size < transition_perc else 0)
+            if_tran.append(np.max(counts)/window_size)
 
             y.append(window_labels.mode()[0])
 

@@ -4,12 +4,6 @@ import matplotlib.pyplot as plt
 from datetime import datetime
 import json
 import pandas as pd
-import shutil
-import seaborn as sns
-from TinyTNAS import TinyTNAS
-from keras.callbacks import ModelCheckpoint, EarlyStopping, LearningRateScheduler, ReduceLROnPlateau
-from ModelBank import *
-from sklearn.metrics import classification_report, confusion_matrix
 from dataset.utils import data_loading as dl
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
@@ -29,60 +23,169 @@ SP_SCALING_RANGES = {
 }
 
 #CONSTANT FOR WINDOWING THE DATASET
-WINDOW_SIZE = 128
+WINDOW_SIZE = 50
 WINDOW_SHIFT = WINDOW_SIZE // 2
-scaling = False #True to normalize to max ranges of sensors, None to not normalize the data, False to normalize to max ranges of the dataset
-standardize = None #True to standardize the data, None to not standardize the data
-
+scaling = None #True to normalize to max ranges of sensors, None to not normalize the data, False to normalize to max ranges of the dataset
+standardize = True #True to standardize the data, None to not standardize the data
 MAPPING = {'SEATED': 0, 'STANDING_UP': 1, 'WALKING': 2, 'TURNING': 3, 'SITTING_DOWN': 4}
+train_split = 0.8 #perdentuale di pazienti che uso nel train set
+val_split = 0 #separo soggetti che non uso in train per valutare le prestazioni della rete su soggentti che non ha mai visto, se metto 0 uso tutto il validation set sia come validation che come test set (come era prima)
 
 #DATA LOADING ########################################################################################
 print("Loading data...")
 path = os.path.join("TinyTNAS", "dataset", "DATA")
 set_data_acc = dl.load_data(path=path)
 #convert the dict of dataframes to two dataframes with a column for the description and a column for the dataframe, one containins sp and the other sw data
-CLEAN_PATH = os.path.join("TinyTNAS", "CLEAN_DATA", f"scaling_{scaling}_standardize_{standardize}")
 
 sp_dataframe = pd.concat([df.assign(description=key) for key, df in set_data_acc.items() if 'sp' in key], ignore_index=True)
 sw_dataframe = pd.concat([df.assign(description=key) for key, df in set_data_acc.items() if 'sw' in key], ignore_index=True)
 print(f"Data loading completed. Total records: {len(sp_dataframe)} for sp and {len(sw_dataframe)} for sw.")
 print(f"Example of loaded data:\n{sp_dataframe.head()}")
 
+def add_magnitude_features(df):
+    df = df.copy()
+    
+    df['acc_mag'] = np.sqrt(
+        df['x_acc']**2 + df['y_acc']**2 + df['z_acc']**2
+    )
+    
+    df['gyro_mag'] = np.sqrt(
+        df['x_gyro']**2 + df['y_gyro']**2 + df['z_gyro']**2
+    )
+    
+    return df
+
+# Applica a entrambi i dataset
+sp_dataframe = add_magnitude_features(sp_dataframe)
+sw_dataframe = add_magnitude_features(sw_dataframe)
+
+#SPLITTING TRAIN/TEST DF
+lista_pazienti = list(dict.fromkeys([key.split('_')[0] for key in set_data_acc.keys()]))
+train_subjects, val_subjects = train_test_split(lista_pazienti, train_size=train_split, random_state=42)
+#fare 80 20 con media e std calcolati solo su train
+val_sp = sp_dataframe[
+    sp_dataframe["description"].str.split('_').str[0].isin(val_subjects)
+]
+
+train_sp = sp_dataframe[
+    sp_dataframe["description"].str.split('_').str[0].isin(train_subjects)
+]
+
+val_sw = sw_dataframe[
+    sw_dataframe["description"].str.split('_').str[0].isin(val_subjects)
+]
+
+train_sw = sw_dataframe[
+    sw_dataframe["description"].str.split('_').str[0].isin(train_subjects)
+]
+
 #DATA STANDARDIZATION ########################################################################################
 print("Standardizing data...") if standardize is not None else print("Skipping standardization of data...")
-sp_data_clean = f.standardize_all(sp_dataframe, std=standardize)
-sw_data_clean = f.standardize_all(sw_dataframe, std=standardize)
+train_sp_clean, mean_sp, std_sp = f.standardize_all(train_sp, std=standardize, col=['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag'])
+train_sw_clean, mean_sw, std_sw = f.standardize_all(train_sw, std=standardize, col=['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag'])
+
+if standardize is not None:
+    val_sp = val_sp.copy()
+    val_sw = val_sw.copy()
+    num_cols_sp = ['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag']
+    val_sp[num_cols_sp] = (val_sp[num_cols_sp] - mean_sp) / std_sp
+
+    num_cols_sw = ['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag']
+    val_sw[num_cols_sw] = (val_sw[num_cols_sw] - mean_sw) / std_sw
 
 #DATA NORMALIZATION##################################################################################
 print("Skipping scaling of data...") if scaling is None else print("Scaling with dataset ranges") if scaling is not True else print("Scaling with max ranges")
-sp_data_clean = f.scale_all(sp_data_clean, scaling=scaling, source='sp', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
-sw_data_clean = f.scale_all(sw_data_clean, scaling=scaling, source='sw', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
+train_sp_clean = f.scale_all(train_sp_clean, scaling=scaling, source='sp', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
+train_sw_clean = f.scale_all(train_sw_clean, scaling=scaling, source='sw', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
+val_sp = f.scale_all(val_sp, scaling=scaling, source='sp', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
+val_sw = f.scale_all(val_sw, scaling=scaling, source='sw', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
+
+print(f"\nExample of standardized SP test data:\n{val_sp.head()}")
+
+#DATA WINDOWING ########################################################################################
+
+if (val_split != 0):
+    val_subjects, test_subjects = train_test_split(val_subjects, train_size=val_split, random_state=42)
+    val_sp_clean = val_sp[val_sp["description"].str.split('_').str[0].isin(val_subjects)]
+    test_sp_clean = val_sp[val_sp["description"].str.split('_').str[0].isin(test_subjects)]
+    X_test, Y_test, y_test_tran = f.windowing_dataset(test_sp_clean, window_size=WINDOW_SIZE, window_shift=WINDOW_SHIFT, mapping=MAPPING)
+    X_val, Y_val, y_val_tran = f.windowing_dataset(val_sp_clean, window_size=WINDOW_SIZE, window_shift=WINDOW_SHIFT, mapping=MAPPING)
+else:
+    X_test, Y_test, y_test_tran = f.windowing_dataset(val_sp, window_size=WINDOW_SIZE, window_shift=WINDOW_SHIFT, mapping=MAPPING)
+    X_val = None
+    Y_val = None
+    y_val_tran = None
+    test_subjects = val_subjects
 
 
-#RICREATING THE DATASET AS A DICT OF DATAFRAMES WITH THE SAME KEY OF THE ORIGINAL DATASET, BUT WITH THE SCALED AND STANDARDIZED DATAFRAME
-sp_data_clean_dict = {}
-for key in set_data_acc.keys():
-    if 'sp' in key:
-        sp_data_clean_dict[key] = sp_data_clean[sp_data_clean['description'] == key].iloc[:, :-1].reset_index(drop=True)
+X,Y,y_tran = f.windowing_dataset(train_sp_clean, window_size=WINDOW_SIZE, window_shift=WINDOW_SHIFT, mapping=MAPPING)
 
-sw_data_clean_dict = {}
-for key in set_data_acc.keys():
-    if 'sw' in key:
-        sw_data_clean_dict[key] = sw_data_clean[sw_data_clean['description'] == key].iloc[:, :-1].reset_index(drop=True)
-print(f"Data normalization and standardization completed. Example of cleaned data:\n{sp_data_clean_dict['s01_01_sp'].head()}")
 
-#SAVING THE CLEANED DATASET
-if not os.path.exists(CLEAN_PATH):
-    os.makedirs(CLEAN_PATH)
-os.chdir(CLEAN_PATH)
-sp = os.path.join(CLEAN_PATH, "SP")
-sw = os.path.join(CLEAN_PATH, "SW")
-if not os.path.exists(sp):
-    os.makedirs(sp)
-if not os.path.exists(sw):
-    os.makedirs(sw)
-for key, df in sp_data_clean_dict.items():
-    df.to_csv(os.path.join(sp, f"{key}.csv"), index=False)
-for key, df in sw_data_clean_dict.items():
-    df.to_csv(os.path.join(sw, f"{key}.csv"), index=False)
-print(f"Cleaned data saved in {CLEAN_PATH} directory.")
+# Cartella principale
+cartella = "windowed_data"
+os.makedirs(cartella, exist_ok=True)
+
+# Sottocartelle
+sottocartelle = ["train", "test", "val"]
+
+for i in sottocartelle:
+    nome = os.path.join(cartella, i)
+    os.makedirs(nome, exist_ok=True)
+    
+    if i == "train":
+        np.save(os.path.join(nome, "X_train.npy"), X)
+        np.save(os.path.join(nome, "Y_train.npy"), Y)
+        np.save(os.path.join(nome, "Y_train_purity.npy"), y_tran)
+    elif i == "test":
+        np.save(os.path.join(nome, "X_test.npy"), X_test)
+        np.save(os.path.join(nome, "Y_test.npy"), Y_test)
+        np.save(os.path.join(nome, "Y_test_purity.npy"), y_test_tran)
+    elif i == "val":
+        if X_val is not None:
+            np.save(os.path.join(nome, "X_val.npy"), X_val)
+            np.save(os.path.join(nome, "Y_val.npy"), Y_val)
+            np.save(os.path.join(nome, "Y_val_purity.npy"), y_val_tran)
+
+out_labels = {}
+
+for label_name, label_id in MAPPING.items():
+    out_labels[label_name] = np.sum(Y == label_id)
+
+metadata = {
+    "train_subjects": train_subjects,
+    "val_subjects": val_subjects if val_split != 0 else None,
+    "test_subjects": test_subjects,
+    "standardized": standardize,
+    "scaling": scaling,
+    "window_size": WINDOW_SIZE,
+    "window_shift": WINDOW_SHIFT,
+    "mapping": MAPPING,
+
+    "train_shape": {
+        "X": X.shape,
+        "Y": Y.shape,
+        "Y_transition": y_tran.shape
+    },
+
+    "val_shape": None if X_val is None else {
+        "X": X_val.shape,
+        "Y": Y_val.shape,
+        "Y_transition": y_val_tran.shape
+    },
+
+    "test_shape": {
+        "X": X_test.shape,
+        "Y": Y_test.shape,
+        "Y_transition": y_test_tran.shape
+    },
+
+    "label_distribution_train": {k: int(v) for k, v in out_labels.items()}
+}
+print(metadata)
+
+# Salvataggio del file JSON
+metadata_path = os.path.join(cartella, "metadata.json")
+with open(metadata_path, "w") as f:
+    json.dump(metadata, f, indent=4)
+
+print(f"Metadata salvati in {metadata_path}")

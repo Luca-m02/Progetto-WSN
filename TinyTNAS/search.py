@@ -29,14 +29,14 @@ SP_SCALING_RANGES = {
 }
 
 #CONSTANT FOR WINDOWING THE DATASET
-WINDOW_SIZE = 128
-WINDOW_SHIFT = WINDOW_SIZE // 4
+WINDOW_SIZE = 64
+WINDOW_SHIFT = WINDOW_SIZE // 2
 scaling = None #True to normalize to max ranges of sensors, None to not normalize the data, False to normalize to max ranges of the dataset
 standardize = True #True to standardize the data, None to not standardize the data
 MAPPING = {'SEATED': 0, 'STANDING_UP': 1, 'WALKING': 2, 'TURNING': 3, 'SITTING_DOWN': 4}
 train_split = 0.8 #perdentuale di pazienti che uso nel train set
-val_split = 0.5 #separo soggetti che non uso in train per valutare le prestazioni della rete su soggentti che non ha mai visto, se metto 0 uso tutto il validation set sia come validation che come test set (come era prima)
-percent = 0.58 #percentuale di label sul totale sotto le quali si considera la label come transizione
+val_split = 0 #separo soggetti che non uso in train per valutare le prestazioni della rete su soggentti che non ha mai visto, se metto 0 uso tutto il validation set sia come validation che come test set (come era prima)
+percent = 0.55 #percentuale di label sul totale sotto le quali si considera la label come transizione
 
 #DATA LOADING ########################################################################################
 print("Loading data...")
@@ -48,6 +48,23 @@ sp_dataframe = pd.concat([df.assign(description=key) for key, df in set_data_acc
 sw_dataframe = pd.concat([df.assign(description=key) for key, df in set_data_acc.items() if 'sw' in key], ignore_index=True)
 print(f"Data loading completed. Total records: {len(sp_dataframe)} for sp and {len(sw_dataframe)} for sw.")
 print(f"Example of loaded data:\n{sp_dataframe.head()}")
+
+def add_magnitude_features(df):
+    df = df.copy()
+    
+    df['acc_mag'] = np.sqrt(
+        df['x_acc']**2 + df['y_acc']**2 + df['z_acc']**2
+    )
+    
+    df['gyro_mag'] = np.sqrt(
+        df['x_gyro']**2 + df['y_gyro']**2 + df['z_gyro']**2
+    )
+    
+    return df
+
+# Applica a entrambi i dataset
+sp_dataframe = add_magnitude_features(sp_dataframe)
+sw_dataframe = add_magnitude_features(sw_dataframe)
 
 #SPLITTING TRAIN/TEST DF
 lista_pazienti = list(dict.fromkeys([key.split('_')[0] for key in set_data_acc.keys()]))
@@ -71,16 +88,16 @@ train_sw = sw_dataframe[
 
 #DATA STANDARDIZATION ########################################################################################
 print("Standardizing data...") if standardize is not None else print("Skipping standardization of data...")
-train_sp_clean, mean_sp, std_sp = f.standardize_all(train_sp, std=standardize)
-train_sw_clean, mean_sw, std_sw = f.standardize_all(train_sw, std=standardize)
+train_sp_clean, mean_sp, std_sp = f.standardize_all(train_sp, std=standardize, col=['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag'])
+train_sw_clean, mean_sw, std_sw = f.standardize_all(train_sw, std=standardize, col=['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag'])
 
 if standardize is not None:
     val_sp = val_sp.copy()
     val_sw = val_sw.copy()
-    num_cols_sp = ['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro']
+    num_cols_sp = ['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag']
     val_sp[num_cols_sp] = (val_sp[num_cols_sp] - mean_sp) / std_sp
 
-    num_cols_sw = ['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro']
+    num_cols_sw = ['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag']
     val_sw[num_cols_sw] = (val_sw[num_cols_sw] - mean_sw) / std_sw
 
 #DATA NORMALIZATION##################################################################################
@@ -89,7 +106,6 @@ train_sp_clean = f.scale_all(train_sp_clean, scaling=scaling, source='sp', SP_SC
 train_sw_clean = f.scale_all(train_sw_clean, scaling=scaling, source='sw', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
 val_sp = f.scale_all(val_sp, scaling=scaling, source='sp', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
 val_sw = f.scale_all(val_sw, scaling=scaling, source='sw', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
-#su alcuni artioli (dataset UCIHAR) vengono separate le 3 coord di accelerazione in "acc gravitazionale" e "acc del corpo, oppure alcuni aggiungono 1 canale con il modulo dell'accelerazione assoluta(e dati giroscopio), conviene?"
 
 print(f"\nExample of standardized SP test data:\n{val_sp.head()}")
 
@@ -112,7 +128,26 @@ else:
 X,Y,y_tran = f.windowing_dataset(train_sp_clean, window_size=WINDOW_SIZE, window_shift=WINDOW_SHIFT, mapping=MAPPING, transition_perc=percent)
 
 ##Scarto le finestre transition per il train(prova)
+# Mantieni solo finestre pure (non di transizione)
+# mask_pure = (y_tran == 0)
 
+# X = X[mask_pure]
+# Y = Y[mask_pure]
+# y_tran = y_tran[mask_pure]
+
+# mask_pure = (y_test_tran == 0)
+
+# X_test = X_test[mask_pure]
+# Y_test = Y_test[mask_pure]
+# y_test_tran = y_test_tran[mask_pure]
+
+# mask_pure = (y_val_tran == 0)
+
+# X_val = X_val[mask_pure]
+# Y_val = Y_val[mask_pure]
+# y_val_tran = y_val_tran[mask_pure]
+
+# print(f"Numero finestre dopo filtraggio (solo pure): {len(X)}")
 
 ## VISUALIZATION OF THE DATASET (aggiungere le finestre sopra il plot per vedere come viene finetrat il dataset)
 out_labels = {}
@@ -190,7 +225,7 @@ lossf = 0
 
 constraints_specs= {"ram"   : 1024*128,    # 'ram' in bytes
                     "flash" : 1024*1024,    # 'flash' in bytes
-                    "macc"  : 80000*1000 }
+                    "macc"  : 8000*1000 } #80000*1000
 
 
 algo = TinyTNAS(train_ds=train_ds,val_ds=None,input_shape = input_shape,
@@ -395,7 +430,8 @@ plt.title('Confusion Matrix')
 
 
 # ================= NO TRANSITIONS =================
-mask_no_tran = y_test_tran == 0
+mask_no_tran = y_test_tran >= percent   # finestre “pure”
+mask_tran = y_test_tran < percent     # finestre di transizione
 
 Y_test_clean = Y_test[mask_no_tran]
 Y_pred_clean = Y_pred[mask_no_tran]
@@ -410,7 +446,6 @@ plt.ylabel('True')
 
 
 # ================= ONLY TRANSITIONS =================
-mask_tran = y_test_tran == 1
 
 cm_tran_only = confusion_matrix(Y_test[mask_tran], Y_pred[mask_tran])
 
@@ -423,7 +458,7 @@ plt.ylabel('True')
 # ================= TRANSITION vs ERROR =================
 
 # 0 = no transition, 1 = transition
-y_true_bin = y_test_tran
+y_true_bin = mask_tran
 
 # 0 = corretto, 1 = errore
 y_pred_bin = (Y_pred != Y_test).astype(int)
@@ -436,3 +471,6 @@ plt.xlabel('Prediction correctness')
 plt.ylabel('True Transition')
 plt.title('Transition vs Error Matrix')
 plt.show()
+
+print("Classification Report witohut transitions:")
+print(classification_report(Y_test_clean, Y_pred_clean, target_names=target_names, digits=4))
