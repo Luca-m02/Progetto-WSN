@@ -29,11 +29,14 @@ SP_SCALING_RANGES = {
 }
 
 #CONSTANT FOR WINDOWING THE DATASET
-WINDOW_SIZE = 186
-WINDOW_SHIFT = WINDOW_SIZE // 2
+WINDOW_SIZE = 128
+WINDOW_SHIFT = WINDOW_SIZE // 4
 scaling = None #True to normalize to max ranges of sensors, None to not normalize the data, False to normalize to max ranges of the dataset
 standardize = True #True to standardize the data, None to not standardize the data
 MAPPING = {'SEATED': 0, 'STANDING_UP': 1, 'WALKING': 2, 'TURNING': 3, 'SITTING_DOWN': 4}
+train_split = 0.8 #perdentuale di pazienti che uso nel train set
+val_split = 0.5 #separo soggetti che non uso in train per valutare le prestazioni della rete su soggentti che non ha mai visto, se metto 0 uso tutto il validation set sia come validation che come test set (come era prima)
+percent = 0.58 #percentuale di label sul totale sotto le quali si considera la label come transizione
 
 #DATA LOADING ########################################################################################
 print("Loading data...")
@@ -46,93 +49,103 @@ sw_dataframe = pd.concat([df.assign(description=key) for key, df in set_data_acc
 print(f"Data loading completed. Total records: {len(sp_dataframe)} for sp and {len(sw_dataframe)} for sw.")
 print(f"Example of loaded data:\n{sp_dataframe.head()}")
 
+#SPLITTING TRAIN/TEST DF
+lista_pazienti = list(dict.fromkeys([key.split('_')[0] for key in set_data_acc.keys()]))
+train_subjects, val_subjects = train_test_split(lista_pazienti, train_size=train_split, random_state=42)
+#fare 80 20 con media e std calcolati solo su train
+val_sp = sp_dataframe[
+    sp_dataframe["description"].str.split('_').str[0].isin(val_subjects)
+]
+
+train_sp = sp_dataframe[
+    sp_dataframe["description"].str.split('_').str[0].isin(train_subjects)
+]
+
+val_sw = sw_dataframe[
+    sw_dataframe["description"].str.split('_').str[0].isin(val_subjects)
+]
+
+train_sw = sw_dataframe[
+    sw_dataframe["description"].str.split('_').str[0].isin(train_subjects)
+]
+
 #DATA STANDARDIZATION ########################################################################################
 print("Standardizing data...") if standardize is not None else print("Skipping standardization of data...")
-sp_data_clean = f.standardize_all(sp_dataframe, std=standardize)
-sw_data_clean = f.standardize_all(sw_dataframe, std=standardize)
+train_sp_clean, mean_sp, std_sp = f.standardize_all(train_sp, std=standardize)
+train_sw_clean, mean_sw, std_sw = f.standardize_all(train_sw, std=standardize)
+
+if standardize is not None:
+    val_sp = val_sp.copy()
+    val_sw = val_sw.copy()
+    num_cols_sp = ['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro']
+    val_sp[num_cols_sp] = (val_sp[num_cols_sp] - mean_sp) / std_sp
+
+    num_cols_sw = ['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro']
+    val_sw[num_cols_sw] = (val_sw[num_cols_sw] - mean_sw) / std_sw
 
 #DATA NORMALIZATION##################################################################################
 print("Skipping scaling of data...") if scaling is None else print("Scaling with dataset ranges") if scaling is not True else print("Scaling with max ranges")
-sp_data_clean = f.scale_all(sp_data_clean, scaling=scaling, source='sp', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
-sw_data_clean = f.scale_all(sw_data_clean, scaling=scaling, source='sw', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
+train_sp_clean = f.scale_all(train_sp_clean, scaling=scaling, source='sp', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
+train_sw_clean = f.scale_all(train_sw_clean, scaling=scaling, source='sw', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
+val_sp = f.scale_all(val_sp, scaling=scaling, source='sp', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
+val_sw = f.scale_all(val_sw, scaling=scaling, source='sw', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
+#su alcuni artioli (dataset UCIHAR) vengono separate le 3 coord di accelerazione in "acc gravitazionale" e "acc del corpo, oppure alcuni aggiungono 1 canale con il modulo dell'accelerazione assoluta(e dati giroscopio), conviene?"
 
-
-#RICREATING THE DATASET AS A DICT OF DATAFRAMES WITH THE SAME KEY OF THE ORIGINAL DATASET, BUT WITH THE SCALED AND STANDARDIZED DATAFRAME
-sp_data_clean_dict = {}
-for key in set_data_acc.keys():
-    if 'sp' in key:
-        sp_data_clean_dict[key] = sp_data_clean[sp_data_clean['description'] == key].iloc[:, :-1].reset_index(drop=True)
-
-sw_data_clean_dict = {}
-for key in set_data_acc.keys():
-    if 'sw' in key:
-        sw_data_clean_dict[key] = sw_data_clean[sw_data_clean['description'] == key].iloc[:, :-1].reset_index(drop=True)
-print(f"Data normalization and standardization completed. Example of cleaned data:\n{sp_data_clean_dict['s01_01_sp'].head()}")
-
+print(f"\nExample of standardized SP test data:\n{val_sp.head()}")
 
 #DATA WINDOWING ########################################################################################
-print("Windowing only sp data...")
-windowed_data = {}
-windowed_data_labels = {}
-for key in sp_data_clean_dict:
-    windowed_features, windowed_labels = f.windowing(sp_data_clean_dict[key], window_size=WINDOW_SIZE, window_shift=WINDOW_SHIFT, mapping=MAPPING)
-    windowed_data[key] = windowed_features
-    # majority voting for windowedlabels
-    windowed_data_labels[key] = np.array([np.bincount(window).argmax() for window in windowed_labels])
+
+if (val_split != 0):
+    val_subjects, test_subjects = train_test_split(val_subjects, train_size=val_split, random_state=42)
+    val_sp_clean = val_sp[val_sp["description"].str.split('_').str[0].isin(val_subjects)]
+    test_sp_clean = val_sp[val_sp["description"].str.split('_').str[0].isin(test_subjects)]
+    X_test, Y_test, y_test_tran = f.windowing_dataset(test_sp_clean, window_size=WINDOW_SIZE, window_shift=WINDOW_SHIFT, mapping=MAPPING, transition_perc=percent)
+    X_val, Y_val, y_val_tran = f.windowing_dataset(val_sp_clean, window_size=WINDOW_SIZE, window_shift=WINDOW_SHIFT, mapping=MAPPING, transition_perc=percent)
+else:
+    X_val, Y_val, y_val_tran = f.windowing_dataset(val_sp, window_size=WINDOW_SIZE, window_shift=WINDOW_SHIFT, mapping=MAPPING, transition_perc=percent)
+    X_test = X_val
+    Y_test = Y_val
+    y_test_tran = y_val_tran
+    test_subjects = val_subjects
+
+
+X,Y,y_tran = f.windowing_dataset(train_sp_clean, window_size=WINDOW_SIZE, window_shift=WINDOW_SHIFT, mapping=MAPPING, transition_perc=percent)
+
+##Scarto le finestre transition per il train(prova)
 
 
 ## VISUALIZATION OF THE DATASET (aggiungere le finestre sopra il plot per vedere come viene finetrat il dataset)
-out = {"total number of windows": {sum(len(windowed_data[key]) for key in windowed_data)},
-       "total number of window labels": {sum(len(windowed_data_labels[key]) for key in windowed_data_labels)},
-       "example of windowed data shape": {windowed_data[key].shape},
-       "corresponding labels shape": {windowed_data_labels[key].shape},
-       "total number of window SEATED labeled": {sum(len(windowed_data_labels[key][windowed_data_labels[key] == 0]) for key in windowed_data_labels)},
-       "total number of window STANDING_UP labeled": {sum(len(windowed_data_labels[key][windowed_data_labels[key] == 1]) for key in windowed_data_labels)},
-       "total number of window WALKING labeled": {sum(len(windowed_data_labels[key][windowed_data_labels[key] == 2]) for key in windowed_data_labels)},
-       "total number of window TURNING labeled": {sum(len(windowed_data_labels[key][windowed_data_labels[key] == 3]) for key in windowed_data_labels)},
-       "total number of window SITTING_DOWN labeled": {sum(len(windowed_data_labels[key][windowed_data_labels[key] == 4]) for key in windowed_data_labels)}}
+out_labels = {}
+
+for label_name, label_id in MAPPING.items():
+    out_labels[label_name] = np.sum(Y == label_id)
+
+out = {
+    "total number of windows": len(Y) + len(Y_test),
+
+    "feature train shape": X.shape,
+    "label train shape": Y.shape,
+    "total number of train transition": np.sum(y_tran),
+    
+    "feature validation shape": X_val.shape,
+    "label validation shape": Y_val.shape,
+    "total number of validation transition": np.sum(y_val_tran),
+    
+    "feature test shape": X_test.shape,
+    "label test shape": Y_test.shape,
+    "total number of test transition": np.sum(y_test_tran),
+
+    "label distribution train": out_labels
+}
 print(out)
 
 
-##SPLIT TRAINING AND TESTING DATASETdict.fromkeys
-pazienti = list(dict.fromkeys([key.split('_')[0] for key in windowed_data.keys()]))
-train_subjects, test_subjects = train_test_split(pazienti, train_size=0.8, random_state=42)
-print(f"Train subjects: {train_subjects}")
-print(f"Test subjects: {test_subjects}")
-
-X = np.array([])
-Y = np.array([])
-X_test = np.array([])
-Y_test = np.array([])
-for key in windowed_data:
-    subject = key.split('_')[0]
-    if subject in train_subjects:
-            if X.size == 0:
-                X = windowed_data[key]
-                Y = windowed_data_labels[key]
-            else:
-                X = np.concatenate((X, windowed_data[key]), axis=0)
-                Y = np.concatenate((Y, windowed_data_labels[key]), axis=0)
-    elif subject in test_subjects:
-            if X_test.size == 0:
-                X_test = windowed_data[key]
-                Y_test = windowed_data_labels[key]
-            else:
-                X_test = np.concatenate((X_test, windowed_data[key]), axis=0)
-                Y_test = np.concatenate((Y_test, windowed_data_labels[key]), axis=0)
-
-
-print(f"Data splitting completed")
-print(f"Training data shape: {X.shape}, {Y.shape}")
-print(f"Testing data shape: {X_test.shape}, {Y_test.shape}")
 ###################### CALCOLO DEI PESI DELLE CLASSI PER GESTIRE LO SBILANCIAMENTO #############################
 
 # Calcolo dei pesi inversamente proporzionali alla frequenza applicando esplicitamente la formula: wi​ = N / (K * ni) dove:
 # - N è il numero totale di campioni nel dataset.
 # - K è il numero totale di classi.
 # - ni è il numero di campioni appartenenti alla classe i-esima.
-
-import numpy as np
 
 # conteggio campioni per classe
 classes, counts = np.unique(Y, return_counts=True)
@@ -166,7 +179,7 @@ input_shape = (X.shape[1:])
 learning_rate = 0.001
 
 train_ds = (X,Y)
-val_ds = (X_test,Y_test)
+val_ds = (X_val,Y_val)
 
 num_class = 5
 # Set lossf based on the format of your target labels:
@@ -175,9 +188,9 @@ num_class = 5
 lossf = 0
 
 
-constraints_specs= {"ram"   : 1024*20,    # 'ram' in bytes
-                    "flash" : 1024*64,    # 'flash' in bytes
-                    "macc"  : 60*1000 }
+constraints_specs= {"ram"   : 1024*128,    # 'ram' in bytes
+                    "flash" : 1024*1024,    # 'flash' in bytes
+                    "macc"  : 80000*1000 }
 
 
 algo = TinyTNAS(train_ds=train_ds,val_ds=None,input_shape = input_shape,
@@ -191,7 +204,7 @@ start_time_sec = datetime.now()
 # - search_time_minute: The maximum duration (in minutes) allowed for the search process. The algorithm will attempt to find the best architecture within this time frame.
 
 
-results = algo.search(epochs=10,  lossf = lossf , search_time_minute=2)
+results = algo.search(epochs=15,  lossf = lossf , search_time_minute=7, class_weight=class_weights)
 end_time_sec = datetime.now()
 elapsed_time_minute = (end_time_sec - start_time_sec)/60.0
 print(f"Elapsed time minute: {elapsed_time_minute}")
@@ -234,8 +247,8 @@ print(data)
 
 file_path = "bestmodel.h5"
 checkpoint = ModelCheckpoint(file_path, monitor='val_accuracy', verbose=1, save_best_only=True, mode='max')
-early = EarlyStopping(monitor="val_accuracy", mode="max", patience=5, verbose=1)
-redonplat = ReduceLROnPlateau(monitor="val_accuracy", mode="max", patience=3, verbose=2)
+early = EarlyStopping(monitor="val_accuracy", mode="max", patience=10, verbose=1)
+redonplat = ReduceLROnPlateau(monitor="val_accuracy", mode="max", patience=5, verbose=2)
 callbacks_list = [checkpoint, early, redonplat]  # early
 
 
@@ -246,22 +259,31 @@ print(best_model)
 #max_val_Acc = ModelTraning(best_model,train_ds,val_ds , epochs = 500)
 #print(max_val_Acc)
 
-training_log = best_model.fit(X, Y, validation_data=val_ds, epochs=500, batch_size=batch_size, callbacks=callbacks_list,class_weight=class_weights, verbose=1)
+#training_log = best_model.fit(X, Y, validation_data=val_ds, epochs=500, batch_size=batch_size, callbacks=callbacks_list,class_weight=class_weights, verbose=1)
+training_log = best_model.fit(X, Y, epochs=150, batch_size=batch_size,class_weight=class_weights, verbose=1)
+
+best_model.save("bestmodel.h5")
 
 ###################### CONFUSION MATRIX AND CLASSIFICATION REPORT #############################
 
 best_model.load_weights("bestmodel.h5")
 
+
 # Predizioni del modello
 Y_pred_probs = best_model.predict(X_test)
+##with np.printoptions(threshold=np.inf, precision=4):  # solo 4 decimali
+# print(Y_pred_probs[:100])
 Y_pred = np.argmax(Y_pred_probs, axis=1)  # Conversione da one-hot a classe
 
 target_names = ['SEATED', 'STANDING_UP', 'WALKING', 'TURNING', 'SITTING_DOWN']
 print("Classification Report:")
 print(classification_report(Y_test, Y_pred, target_names=target_names, digits=4))
 
-# Matrice di confusione
+# Matrice di confusione Principale
 cm = confusion_matrix(Y_test, Y_pred)
+
+
+# Salvataggio dei risultati e del modello 
 run_name = datetime.now().strftime("%Y%m%d_%H%M%S")
 if scaling is None:
     scaling_desc = "No scaling"
@@ -277,10 +299,6 @@ else:
     standardize_desc = "Standardization with dataset ranges"
 
 def summarize_model_from_json(model_json):
-    """
-    Prende un modello Keras in formato JSON (da model.to_json())
-    e ritorna una lista di dict leggibile con name, tipo, output shape e num params
-    """
     model_dict = json.loads(model_json)
     summary = []
 
@@ -301,15 +319,23 @@ results = {
     "run_name": run_name,
     "train_subjects": train_subjects,
     "test_subjects": test_subjects,
+    "vaidation_subjects": val_subjects,
     "window_size": WINDOW_SIZE,
     "window_shift": WINDOW_SHIFT,
     "training_data_shape": {
         "X": X.shape,
-        "Y": Y.shape
+        "Y": Y.shape,
+        "transitions": int(np.sum(y_tran))
+    },
+    "val_data_shape": {
+        "X_val": X_val.shape,
+        "Y_val": Y_val.shape,
+        "transitions": int(np.sum(y_val_tran))
     },
     "testing_data_shape": {
         "X_test": X_test.shape,
-        "Y_test": Y_test.shape
+        "Y_test": Y_test.shape,
+        "transitions": int(np.sum(y_test_tran))
     },
     "scaling": scaling_desc,
     "standardization": standardize_desc,
@@ -320,11 +346,13 @@ results = {
         target_names=target_names,
         digits=4,
         output_dict=True
-    )
+    ),
 }
 
 f.saving_results(results, run_name)
 
+
+# Visualizzazione dei grafici di training e validation loss e accuracy
 history = training_log.history
 
 epochs = range(1, len(history['loss']) + 1)
@@ -334,7 +362,8 @@ plt.figure(figsize=(12,5))
 # -------- LOSS --------
 plt.subplot(1,2,1)
 plt.plot(epochs, history['loss'], label='Training Loss')
-plt.plot(epochs, history['val_loss'], label='Validation Loss')
+if 'val_loss' in history:
+    plt.plot(epochs, history['val_loss'], label='Validation Loss')
 plt.xlabel('Epoch')
 plt.ylabel('Loss')
 plt.title('Training vs Validation Loss')
@@ -344,7 +373,8 @@ plt.grid(True)
 # -------- ACCURACY --------
 plt.subplot(1,2,2)
 plt.plot(epochs, history['accuracy'], label='Training Accuracy')
-plt.plot(epochs, history['val_accuracy'], label='Validation Accuracy')
+if 'val_accuracy' in history:
+    plt.plot(epochs, history['val_accuracy'], label='Validation Accuracy')
 plt.xlabel('Epoch')
 plt.ylabel('Accuracy')
 plt.title('Training vs Validation Accuracy')
@@ -355,10 +385,54 @@ plt.tight_layout()
 
 print("Numero di epoche eseguite:", len(history['loss']))
 
+
 # Visualizzazione della matrice di confusione
 plt.figure(figsize=(8,6))
 sns.heatmap(cm, annot=True, fmt='d', cmap='Blues', xticklabels=target_names, yticklabels=target_names)
 plt.ylabel('True label')
 plt.xlabel('Predicted label')
 plt.title('Confusion Matrix')
+
+
+# ================= NO TRANSITIONS =================
+mask_no_tran = y_test_tran == 0
+
+Y_test_clean = Y_test[mask_no_tran]
+Y_pred_clean = Y_pred[mask_no_tran]
+
+cm_clean = confusion_matrix(Y_test_clean, Y_pred_clean)
+
+plt.figure(figsize=(8,6))
+sns.heatmap(cm_clean, annot=True, fmt='d', cmap='Blues', xticklabels=target_names, yticklabels=target_names)
+plt.title('Confusion Matrix (NO TRANSITIONS)')
+plt.xlabel('Predicted')
+plt.ylabel('True')
+
+
+# ================= ONLY TRANSITIONS =================
+mask_tran = y_test_tran == 1
+
+cm_tran_only = confusion_matrix(Y_test[mask_tran], Y_pred[mask_tran])
+
+plt.figure(figsize=(8,6))
+sns.heatmap(cm_tran_only, annot=True, fmt='d', cmap='Oranges', xticklabels=target_names, yticklabels=target_names)
+plt.title('Confusion Matrix (ONLY TRANSITIONS)')
+plt.xlabel('Predicted')
+plt.ylabel('True')
+
+# ================= TRANSITION vs ERROR =================
+
+# 0 = no transition, 1 = transition
+y_true_bin = y_test_tran
+
+# 0 = corretto, 1 = errore
+y_pred_bin = (Y_pred != Y_test).astype(int)
+
+cm_bin = confusion_matrix(y_true_bin, y_pred_bin)
+
+plt.figure(figsize=(6,5))
+sns.heatmap(cm_bin, annot=True, fmt='d', cmap='Reds', xticklabels=['Predizione Corretta', 'Predizione Errata'], yticklabels=['No Transition', 'Transition'])
+plt.xlabel('Prediction correctness')
+plt.ylabel('True Transition')
+plt.title('Transition vs Error Matrix')
 plt.show()

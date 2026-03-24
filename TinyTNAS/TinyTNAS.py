@@ -102,7 +102,7 @@ class TinyTNAS :
 
         
         
-    def search(self , epochs = 3 , lossf=1 , search_time_minute = 5):
+    def search(self , epochs = 3 , lossf=1 , search_time_minute = 5,class_weight=None):
         self.search_time_minute = search_time_minute
         self.search_started_time = datetime.now()
 
@@ -119,7 +119,7 @@ class TinyTNAS :
 
                 acc = -1
                 if isFeasible :
-                    acc = self.ModelTraning(model = model, train_ds = self.train_ds, val_ds = self.val_ds, epochs = epochs)
+                    acc = self.ModelTraning(model = model, train_ds = self.train_ds, val_ds = self.val_ds, epochs = epochs,class_weight=class_weight)
 
                     self.explored_model_count= self.explored_model_count + 1
                     self.explored_model_configs.append([self.k, self.c, acc, ram, flash, macc])

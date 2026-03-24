@@ -47,25 +47,57 @@ def scale_all(df, scaling, source, SP_SCALING_RANGES, SW_SCALING_RANGES):
 #FUNCTION FOR STANDARDIZATION OF THE DICT OF DATAFRAMES
 def standardize_all(df, std=None):
     if std is None:
-        return df
+        return df, None, None
+
     df_copy = df.copy()
+    means = {}
+    stds = {}
+    
     for column in ['x_acc', 'y_acc', 'z_acc', 'x_gyro', 'y_gyro', 'z_gyro']:
         mean = df_copy[column].mean()
-        std = df_copy[column].std()
-        if std != 0:
-            df_copy[column] = (df_copy[column] - mean) / std
-    return df_copy
+        std_val = df_copy[column].std()
+        if std_val != 0:
+            df_copy[column] = (df_copy[column] - mean) / std_val
+        means[column] = mean
+        stds[column] = std_val
 
+    return df_copy, pd.Series(means), pd.Series(stds)
+
+
+def windowing_dataset(df, window_size=128, window_shift=64, mapping=None, transition_perc=0.51):
+    X = []
+    y = []
+    if_tran = []
+
+    for desc, group in df.groupby("description"):
+        group = group.reset_index(drop=True)
+
+        # FEATURES
+        data = group.drop(columns=["description", "timestamp", "label"])
+        
+        # LABELS
+        labels = group["label"]
+        
+        if mapping:
+            labels = labels.map(mapping)
+
+        for start in range(0, len(group) - window_size + 1, window_shift):
+            end = start + window_size
+
+            # finestra dati
+            window = data.iloc[start:end].values
+            X.append(window)
+
+            # label finestra (majority voting)
+            window_labels = labels.iloc[start:end]
+            values, counts = np.unique(window_labels, return_counts=True)
+            if_tran.append(1 if np.max(counts)/window_size < transition_perc else 0)
+
+            y.append(window_labels.mode()[0])
+
+    return np.array(X), np.array(y), np.array(if_tran)
 
 ##FUNCTION FOR WINDOWING THE DATASET
-def windowing(df, window_size, window_shift, mapping):
-    features = df.iloc[1:, :-2].values
-    labels = np.array([mapping[label] for label in df.iloc[1:, -1].values])
-    num_samples = len(features)
-    num_windows = (num_samples - window_size) // window_shift + 1
-    windowed_features = np.array([features[i*window_shift : i*window_shift + window_size] for i in range(num_windows)])
-    windowed_labels = np.array([labels[i*window_shift : i*window_shift + window_size] for i in range(num_windows)])
-    return windowed_features, windowed_labels
 
 def saving_results(results, run_name):
     os.makedirs("runs", exist_ok=True)

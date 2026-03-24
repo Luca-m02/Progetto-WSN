@@ -1,0 +1,131 @@
+{
+    "run_name": "20260319_135513",
+    "train_subjects": [
+        "s21",
+        "s06",
+        "s19",
+        "s02",
+        "s20",
+        "s11",
+        "s22",
+        "s13",
+        "s04",
+        "s07",
+        "s14",
+        "s17",
+        "s12",
+        "s05",
+        "s23",
+        "s03"
+    ],
+    "test_subjects": [
+        "s16",
+        "s10",
+        "s01"
+    ],
+    "window_size": 128,
+    "window_shift": 64,
+    "training_data_shape": {
+        "X": [
+            2642,
+            128,
+            6
+        ],
+        "Y": [
+            2642
+        ]
+    },
+    "testing_data_shape": {
+        "X_test": [
+            428,
+            128,
+            6
+        ],
+        "Y_test": [
+            428
+        ]
+    },
+    "scaling": "No scaling",
+    "standardization": "Standardization with dataset ranges",
+    "model_summary": [
+        {
+            "name": "input_34",
+            "type": "InputLayer",
+            "output_shape": [
+                null,
+                128,
+                6
+            ],
+            "activation": null
+        },
+        {
+            "name": "separable_conv1d_59",
+            "type": "SeparableConv1D",
+            "output_shape": null,
+            "activation": "relu"
+        },
+        {
+            "name": "global_average_pooling1d_33",
+            "type": "GlobalAveragePooling1D",
+            "output_shape": null,
+            "activation": null
+        },
+        {
+            "name": "dense_66",
+            "type": "Dense",
+            "output_shape": 72,
+            "activation": "relu"
+        },
+        {
+            "name": "dense_67",
+            "type": "Dense",
+            "output_shape": 5,
+            "activation": "softmax"
+        }
+    ],
+    "report": {
+        "SEATED": {
+            "precision": 0.6363636363636364,
+            "recall": 0.9545454545454546,
+            "f1-score": 0.7636363636363637,
+            "support": 22.0
+        },
+        "STANDING_UP": {
+            "precision": 0.9487179487179487,
+            "recall": 0.6851851851851852,
+            "f1-score": 0.7956989247311828,
+            "support": 54.0
+        },
+        "WALKING": {
+            "precision": 0.9627659574468085,
+            "recall": 0.8872549019607843,
+            "f1-score": 0.923469387755102,
+            "support": 204.0
+        },
+        "TURNING": {
+            "precision": 0.7857142857142857,
+            "recall": 0.946236559139785,
+            "f1-score": 0.8585365853658536,
+            "support": 93.0
+        },
+        "SITTING_DOWN": {
+            "precision": 0.75,
+            "recall": 0.7636363636363637,
+            "f1-score": 0.7567567567567568,
+            "support": 55.0
+        },
+        "accuracy": 0.8621495327102804,
+        "macro avg": {
+            "precision": 0.8167123656485359,
+            "recall": 0.8473716928935145,
+            "f1-score": 0.8196196036490517,
+            "support": 428.0
+        },
+        "weighted avg": {
+            "precision": 0.8784029278536138,
+            "recall": 0.8621495327102804,
+            "f1-score": 0.8636005165845111,
+            "support": 428.0
+        }
+    }
+}

@@ -124,6 +124,7 @@ def BuildModelwithSpecs(k,c,num_class = 2 , ds = None ,  input_shape = (1,60,6),
 
     # first convolutional layer
     x = tf.keras.layers.SeparableConv1D(n, kernel_size, activation='relu', padding='same')(inputs)
+    
 
     # adding cells
     for i in range(1, c + 1) :
@@ -138,6 +139,7 @@ def BuildModelwithSpecs(k,c,num_class = 2 , ds = None ,  input_shape = (1,60,6),
         
     # classifier
     x = tf.keras.layers.GlobalAveragePooling1D()(x)
+    #x = tf.keras.layers.Flatten()(x)
     n = int(n * multiplier)
     x = tf.keras.layers.Dense(n, activation='relu')(x)
     outputs = tf.keras.layers.Dense(num_class, activation='softmax')(x)
@@ -163,7 +165,7 @@ def BuildModelwithSpecs(k,c,num_class = 2 , ds = None ,  input_shape = (1,60,6),
 
 
 #def ModelTraning(model,train_data, val_data, epochs=3):
-def ModelTraning(model,train_ds,val_ds = None , epochs = 3):
+def ModelTraning(model,train_ds,val_ds = None , epochs = 3,class_weight=None):
     
     hist = []
     file_path = "best_model.h5"
@@ -174,9 +176,9 @@ def ModelTraning(model,train_ds,val_ds = None , epochs = 3):
     if val_ds == None :
         
         #hist = model.fit(train_ds[0],train_ds[1] ,epochs=epochs,  verbose =True, validation_split=0.15,callbacks=callbacks_list) 
-        hist = model.fit(train_ds[0],train_ds[1] ,epochs=epochs,  verbose =True, validation_split=0.15) 
+        hist = model.fit(train_ds[0],train_ds[1] ,epochs=epochs,  verbose =True, validation_split=0.15,class_weight=class_weight) 
     else :
-        hist = model.fit(train_ds[0],train_ds[1] ,epochs=epochs,  verbose =True, validation_data=(val_ds[0], val_ds[1]), callbacks=callbacks_list) 
+        hist = model.fit(train_ds[0],train_ds[1] ,epochs=epochs,  verbose =True, validation_data=(val_ds[0], val_ds[1]), callbacks=callbacks_list, class_weight=class_weight) 
     max_val_acc = np.around(np.amax(hist.history['val_accuracy']), decimals=3)
     return max_val_acc
 
