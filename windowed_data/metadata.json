@@ -29,8 +29,8 @@
     ],
     "standardized": true,
     "scaling": null,
-    "window_size": 50,
-    "window_shift": 25,
+    "window_size": 128,
+    "window_shift": 32,
     "mapping": {
         "SEATED": 0,
         "STANDING_UP": 1,
@@ -40,36 +40,36 @@
     },
     "train_shape": {
         "X": [
-            7962,
-            50,
+            5803,
+            128,
             8
         ],
         "Y": [
-            7962
+            5803
         ],
         "Y_transition": [
-            7962
+            5803
         ]
     },
     "val_shape": null,
     "test_shape": {
         "X": [
-            2080,
-            50,
+            1517,
+            128,
             8
         ],
         "Y": [
-            2080
+            1517
         ],
         "Y_transition": [
-            2080
+            1517
         ]
     },
     "label_distribution_train": {
-        "SEATED": 877,
-        "STANDING_UP": 848,
-        "WALKING": 3629,
-        "TURNING": 1648,
-        "SITTING_DOWN": 960
+        "SEATED": 361,
+        "STANDING_UP": 651,
+        "WALKING": 2835,
+        "TURNING": 1280,
+        "SITTING_DOWN": 676
     }
 }

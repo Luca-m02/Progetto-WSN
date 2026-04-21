@@ -1,0 +1,156 @@
+{
+    "run_name": "20260414_171453",
+    "train_subjects": [
+        "s14",
+        "s06",
+        "s03",
+        "s12",
+        "s21",
+        "s04",
+        "s05",
+        "s19",
+        "s17",
+        "s22",
+        "s23",
+        "s08",
+        "s11",
+        "s15",
+        "s20",
+        "s07"
+    ],
+    "test_subjects": [
+        "s16",
+        "s10",
+        "s13",
+        "s01"
+    ],
+    "vaidation_subjects": [
+        "s18",
+        "s09",
+        "s02"
+    ],
+    "window_size": 128,
+    "window_shift": 64,
+    "training_data_shape": {
+        "X": [
+            2639,
+            128,
+            8
+        ],
+        "Y": [
+            2639
+        ],
+        "transitions": [
+            2639
+        ]
+    },
+    "val_data_shape": {
+        "X": [
+            502,
+            128,
+            8
+        ],
+        "Y": [
+            502
+        ],
+        "transitions": [
+            502
+        ]
+    },
+    "testing_data_shape": {
+        "X": [
+            573,
+            128,
+            8
+        ],
+        "Y": [
+            573
+        ],
+        "transitions": [
+            573
+        ]
+    },
+    "scaling": "No scaling",
+    "standardization": "Standardization with dataset ranges",
+    "model_summary": [
+        {
+            "name": "input_11",
+            "type": "InputLayer",
+            "output_shape": [
+                null,
+                128,
+                8
+            ],
+            "activation": null
+        },
+        {
+            "name": "separable_conv1d_26",
+            "type": "SeparableConv1D",
+            "output_shape": null,
+            "activation": "relu"
+        },
+        {
+            "name": "global_average_pooling1d_10",
+            "type": "GlobalAveragePooling1D",
+            "output_shape": null,
+            "activation": null
+        },
+        {
+            "name": "dense_20",
+            "type": "Dense",
+            "output_shape": 48,
+            "activation": "relu"
+        },
+        {
+            "name": "dense_21",
+            "type": "Dense",
+            "output_shape": 5,
+            "activation": "softmax"
+        }
+    ],
+    "report": {
+        "SEATED": {
+            "precision": 0.75,
+            "recall": 1.0,
+            "f1-score": 0.8571428571428571,
+            "support": 30.0
+        },
+        "STANDING_UP": {
+            "precision": 0.8405797101449275,
+            "recall": 0.8285714285714286,
+            "f1-score": 0.8345323741007195,
+            "support": 70.0
+        },
+        "WALKING": {
+            "precision": 0.9497907949790795,
+            "recall": 0.8407407407407408,
+            "f1-score": 0.8919449901768173,
+            "support": 270.0
+        },
+        "TURNING": {
+            "precision": 0.7278911564625851,
+            "recall": 0.84251968503937,
+            "f1-score": 0.781021897810219,
+            "support": 127.0
+        },
+        "SITTING_DOWN": {
+            "precision": 0.7948717948717948,
+            "recall": 0.8157894736842105,
+            "f1-score": 0.8051948051948052,
+            "support": 76.0
+        },
+        "accuracy": 0.8446771378708552,
+        "macro avg": {
+            "precision": 0.8126266912916774,
+            "recall": 0.8655242656071499,
+            "f1-score": 0.8339673848850836,
+            "support": 573.0
+        },
+        "weighted avg": {
+            "precision": 0.8562592105331608,
+            "recall": 0.8446771378708552,
+            "f1-score": 0.847017950202059,
+            "support": 573.0
+        }
+    }
+}

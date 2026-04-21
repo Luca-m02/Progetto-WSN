@@ -11,8 +11,7 @@ from dataset.utils import data_loading as dl
 from tensorflow.keras.models import load_model
 import functions as f
 
-percent = 0.95
-# Cartella principale
+percent = 0.51 #analizza le prestazioni del modello considerando finestre meno pure della soglia come finestre di transizione, e finestre piu pure della soglia come finestre "pure", per valutare le prestazioni del modello su queste due categorie di finestre, e capire se il modello ha difficolta a classificare le finestre di transizione rispetto a quelle pure
 cartella = "windowed_data"
 
 # Caricare metadati
@@ -144,7 +143,7 @@ y_pred_bin = (Y_pred != Y_test).astype(int)
 
 cm_bin = confusion_matrix(y_true_bin, y_pred_bin)
 
-print("Classification Report witohut transitions:")
+print("Classification Report WITHOUT TRANSITIONS:")
 print(classification_report(Y_test_clean, Y_pred_clean, target_names=target_names, digits=4))
 
 # Visualizzazione della matrice di confusione

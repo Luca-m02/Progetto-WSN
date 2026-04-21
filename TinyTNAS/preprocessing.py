@@ -11,7 +11,7 @@ import functions as f
 from sklearn.utils import class_weight
 
 
-#MAX VALUES RANGE SENSOR FOR SCALING THE DATASET
+#MAX VALUES RANGE SENSOR FOR MINMAX SCALING
 SW_SCALING_RANGES = {
     "acc_max_res": 78.4532,
     "gyro_max_res": 34.906586
@@ -23,13 +23,13 @@ SP_SCALING_RANGES = {
 }
 
 #CONSTANT FOR WINDOWING THE DATASET
-WINDOW_SIZE = 50
-WINDOW_SHIFT = WINDOW_SIZE // 2
+WINDOW_SIZE = 128
+WINDOW_SHIFT = WINDOW_SIZE // 4 #OVERLAP
 scaling = None #True to normalize to max ranges of sensors, None to not normalize the data, False to normalize to max ranges of the dataset
 standardize = True #True to standardize the data, None to not standardize the data
 MAPPING = {'SEATED': 0, 'STANDING_UP': 1, 'WALKING': 2, 'TURNING': 3, 'SITTING_DOWN': 4}
-train_split = 0.8 #perdentuale di pazienti che uso nel train set
-val_split = 0 #separo soggetti che non uso in train per valutare le prestazioni della rete su soggentti che non ha mai visto, se metto 0 uso tutto il validation set sia come validation che come test set (come era prima)
+train_split = 0.8 #percentage of patients to use for training, the rest will be used for test/validation depending on val_split
+val_split = 0 #percentage of patients to use for validation, the rest will be used for test, if 0 all the patients not in train will be used for test
 
 #DATA LOADING ########################################################################################
 print("Loading data...")
@@ -55,14 +55,14 @@ def add_magnitude_features(df):
     
     return df
 
-# Applica a entrambi i dataset
+# adding two new features (preprocessing)
 sp_dataframe = add_magnitude_features(sp_dataframe)
 sw_dataframe = add_magnitude_features(sw_dataframe)
 
 #SPLITTING TRAIN/TEST DF
 lista_pazienti = list(dict.fromkeys([key.split('_')[0] for key in set_data_acc.keys()]))
 train_subjects, val_subjects = train_test_split(lista_pazienti, train_size=train_split, random_state=42)
-#fare 80 20 con media e std calcolati solo su train
+
 val_sp = sp_dataframe[
     sp_dataframe["description"].str.split('_').str[0].isin(val_subjects)
 ]
@@ -84,6 +84,7 @@ print("Standardizing data...") if standardize is not None else print("Skipping s
 train_sp_clean, mean_sp, std_sp = f.standardize_all(train_sp, std=standardize, col=['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag'])
 train_sw_clean, mean_sw, std_sw = f.standardize_all(train_sw, std=standardize, col=['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag'])
 
+#applying the standardization to the test set using the mean and std of the training set, to avoid data leakage
 if standardize is not None:
     val_sp = val_sp.copy()
     val_sw = val_sw.copy()
@@ -95,11 +96,25 @@ if standardize is not None:
 
 #DATA NORMALIZATION##################################################################################
 print("Skipping scaling of data...") if scaling is None else print("Scaling with dataset ranges") if scaling is not True else print("Scaling with max ranges")
-train_sp_clean = f.scale_all(train_sp_clean, scaling=scaling, source='sp', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
-train_sw_clean = f.scale_all(train_sw_clean, scaling=scaling, source='sw', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
-val_sp = f.scale_all(val_sp, scaling=scaling, source='sp', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
-val_sw = f.scale_all(val_sw, scaling=scaling, source='sw', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES)
+train_sp_clean = f.scale_all(train_sp_clean, scaling=scaling, source='sp', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES, col=['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag'])
+train_sw_clean = f.scale_all(train_sw_clean, scaling=scaling, source='sw', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES, col=['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag'])
+val_sp = f.scale_all(val_sp, scaling=scaling, source='sp', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES, col=['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag'])
+val_sw = f.scale_all(val_sw, scaling=scaling, source='sw', SP_SCALING_RANGES=SP_SCALING_RANGES, SW_SCALING_RANGES=SW_SCALING_RANGES, col=['x_acc','y_acc','z_acc','x_gyro','y_gyro','z_gyro','acc_mag','gyro_mag'])
 
+#scaling minmax magnitude features to the max ranges of the sensors, to avoid that they have a different scale from the other features, which could cause problems to the model
+if scaling is True:
+    sp_acc = np.sqrt(3) * SP_SCALING_RANGES['acc_max_res']
+    sp_gyro = np.sqrt(3) * SP_SCALING_RANGES['gyro_max_res']
+    sw_acc = np.sqrt(3) * SW_SCALING_RANGES['acc_max_res']
+    sw_gyro = np.sqrt(3) * SW_SCALING_RANGES['gyro_max_res']
+    train_sp_clean['acc_mag'] = f.min_max_scaler(train_sp_clean['acc_mag'], sp_acc, -sp_acc)
+    train_sp_clean['gyro_mag'] = f.min_max_scaler(train_sp_clean['gyro_mag'], sp_gyro, -sp_gyro)
+    train_sw_clean['acc_mag'] = f.min_max_scaler(train_sw_clean['acc_mag'], sw_acc, -sw_acc)
+    train_sw_clean['gyro_mag'] = f.min_max_scaler(train_sw_clean['gyro_mag'], sw_gyro, -sw_gyro)
+    val_sp['acc_mag'] = f.min_max_scaler(val_sp['acc_mag'], sp_acc, -sp_acc)
+    val_sp['gyro_mag'] = f.min_max_scaler(val_sp['gyro_mag'], sp_gyro, -sp_gyro)
+    val_sw['acc_mag'] = f.min_max_scaler(val_sw['acc_mag'], sw_acc, -sw_acc)
+    val_sw['gyro_mag'] = f.min_max_scaler(val_sw['gyro_mag'], sw_gyro, -sw_gyro)    
 print(f"\nExample of standardized SP test data:\n{val_sp.head()}")
 
 #DATA WINDOWING ########################################################################################

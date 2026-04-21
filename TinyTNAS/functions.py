@@ -11,7 +11,7 @@ import pandas as pd
 def min_max_scaler(value, maxVal, minVal, ran=[-1, 1]):
     return (ran[1] - ran[0]) * (value - minVal) / (maxVal - minVal) + ran[0]
 
-def scale_all(df, scaling, source, SP_SCALING_RANGES, SW_SCALING_RANGES):
+def scale_all(df, scaling, source, SP_SCALING_RANGES, SW_SCALING_RANGES, col=None):
     
     #NO SCALING
     if scaling is None:
@@ -19,9 +19,9 @@ def scale_all(df, scaling, source, SP_SCALING_RANGES, SW_SCALING_RANGES):
     
     #SCALING TO MAX RANGES OF THE DATASET
     if scaling is False:
-        max_ranges = {'x_acc': df['x_acc'].abs().max(), 'y_acc': df['y_acc'].abs().max(), 'z_acc': df['z_acc'].abs().max(), 'x_gyro': df['x_gyro'].abs().max(), 'y_gyro': df['y_gyro'].abs().max(), 'z_gyro': df['z_gyro'].abs().max()}
+        max_ranges = {column: df[column].abs().max() for column in col}
         df_copy = df.copy()
-        for column in ['x_acc', 'y_acc', 'z_acc', 'x_gyro', 'y_gyro', 'z_gyro']:
+        for column in col:
             max_range = max_ranges[column]
             df_copy[column] = df_copy[column].apply(lambda x: min_max_scaler(x, max_range, -max_range))
         return df_copy
@@ -39,7 +39,7 @@ def scale_all(df, scaling, source, SP_SCALING_RANGES, SW_SCALING_RANGES):
     
     df_copy = df.copy()
     
-    df_copy[['x_acc', 'y_acc', 'z_acc']] = df_copy[['x_acc', 'y_acc', 'z_acc']].applymap(scale_acc)
+    df_copy[['x_acc','y_acc','z_acc']] = df_copy[['x_acc','y_acc','z_acc']].applymap(scale_acc)
     df_copy[['x_gyro', 'y_gyro', 'z_gyro']] = df_copy[['x_gyro', 'y_gyro', 'z_gyro']].applymap(scale_gyro)
     return df_copy
 

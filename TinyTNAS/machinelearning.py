@@ -1,5 +1,12 @@
 import os
+import random
 import numpy as np
+from ModelBank import *
+SEED = 42
+
+os.environ["PYTHONHASHSEED"] = str(SEED)
+random.seed(SEED)
+np.random.seed(SEED)
 import matplotlib.pyplot as plt
 from datetime import datetime
 import json
@@ -8,16 +15,22 @@ import shutil
 import seaborn as sns
 from TinyTNAS import TinyTNAS
 from keras.callbacks import ModelCheckpoint, EarlyStopping, LearningRateScheduler, ReduceLROnPlateau
-from ModelBank import *
+
 from sklearn.metrics import classification_report, confusion_matrix
 from dataset.utils import data_loading as dl
 from sklearn.model_selection import train_test_split
 from sklearn.preprocessing import StandardScaler
 import functions as f
 from sklearn.utils import class_weight
+import tensorflow as tf
+from tensorflow.keras.utils import set_random_seed
+set_random_seed(SEED)
+tf.random.set_seed(SEED)
 
-soglia = 0.90 #scarto tutte le finestre meno pure di questa soglia ed addestr solo su quelle
-
+soglia = 0 #scarto tutte le finestre meno pure di questa soglia ed addestro solo su quelle piu "pure", 0 per non scartare nulla
+ricerca = False #False per non effettuare la ricerca tramite TinyTNAS continuare con i k e c inseriti manualmente
+myK = 56
+myC = 0
 # Cartella principale
 cartella = "windowed_data"
 
@@ -52,8 +65,8 @@ if val_subjects is not None:
     Y_val = np.load(f"{cartella}/val/Y_val.npy")
     Y_val_purity = np.load(f"{cartella}/val/Y_val_purity.npy")
     mask = Y_val_purity >= soglia
-    X_val_clean = X_train[mask]
-    Y_val_clean = Y_train[mask]
+    X_val_clean = X_val[mask]
+    Y_val_clean = Y_val[mask]
 
     print(f"Finestre totali: {len(Y_val)}")
     print(f"Finestre dopo filtro: {len(Y_val_clean)}")
@@ -80,11 +93,11 @@ K = len(classes)  # numero classi
 class_weights = {}
 
 for i, n_i in zip(classes, counts):
-    class_weights[i] = N / (K * n_i)
+    class_weights[i] = (N / (K * n_i))
 
 print("Class weights:", class_weights)
 
-input("Data loading and preprocessing is completed. Press Enter to continue...")
+#input("Data loading and preprocessing is completed. Press Enter to continue...")
 # Time bound Hardware Aware Neural Architecture Serach ################################################## 
 
 # Creating a instance of TinyTNAS and Neural Architecture Searching ---
@@ -103,7 +116,9 @@ learning_rate = 0.001
 
 train_ds = (X_train,Y_train)
 if val_subjects is not None:
-    val_ds = (X_val,Y_val) 
+    val_ds = (X_val,Y_val)
+else:
+    val_ds = None 
 
 num_class = 5
 # Set lossf based on the format of your target labels:
@@ -111,58 +126,61 @@ num_class = 5
 # - If your target labels are integers (i.e., class indices), use lossf = 0 for sparse categorical crossentropy.
 lossf = 0
 
+if ricerca:
+    constraints_specs= {"ram"   : 1024*128,    # 'ram' in bytes
+                        "flash" : 1024*1024,    # 'flash' in bytes
+                        "macc"  : 80000*1000 } #80000*1000
 
-constraints_specs= {"ram"   : 1024*128,    # 'ram' in bytes
-                    "flash" : 1024*1024,    # 'flash' in bytes
-                    "macc"  : 8000*1000 } #80000*1000
 
-
-algo = TinyTNAS(train_ds=train_ds,val_ds=None,input_shape = input_shape,
+    algo = TinyTNAS(train_ds=train_ds,val_ds=val_ds,input_shape = input_shape,
                 num_class = num_class,learning_rate = learning_rate, constraints_specs= constraints_specs)
 
-start_time_sec = datetime.now()
+    start_time_sec = datetime.now()
 
 # Perform Neural Architecture Search ---
 # The algo.search method explores various neural network architectures with the following parameters and suggest the best among them:
 # - epochs: Number of epochs to train each candidate architecture. More epochs generally lead to better-trained models.
 # - search_time_minute: The maximum duration (in minutes) allowed for the search process. The algorithm will attempt to find the best architecture within this time frame.
 
+#results = algo.search(epochs=15,  lossf = lossf , search_time_minute=7, class_weight=class_weights)
 
-results = algo.search(epochs=15,  lossf = lossf , search_time_minute=7, class_weight=class_weights)
-end_time_sec = datetime.now()
-elapsed_time_minute = (end_time_sec - start_time_sec)/60.0
-print(f"Elapsed time minute: {elapsed_time_minute}")
-
-
-
-best_k = results[0]
-best_c = results[1]
-best_acc = results[2]
-best_ram = results[3]
-best_flash = results[4]
-best_macc = results[5]
-architecure_explored_count = algo.explored_model_count
-architecture_search_path = algo.feasible_solutions
-architecure_explored = algo.explored_model_configs
-infeasible_architectures = algo.infeasible_configarations
+    results = algo.search(epochs=15,  lossf = lossf , search_time_minute=15, class_weight=class_weights)
+    end_time_sec = datetime.now()
+    elapsed_time_minute = (end_time_sec - start_time_sec)/60.0
+    print(f"Elapsed time minute: {elapsed_time_minute}")
 
 
 
-data  = {
-    "best_k" : best_k,
-    "best_c" : best_c,
-    "best_acc" : best_acc,
-    "best_ram" : best_ram,
-    "best_flash" : best_flash,
-    "best_macc" : best_macc,
-    "architecure_explored_count" : architecure_explored_count,
-    "architecture_search_path" : architecture_search_path,
-    "architecure_explored" : architecure_explored,
-    "infeasible_architectures" : infeasible_architectures
-}
+    best_k = results[0]
+    best_c = results[1]
+    best_acc = results[2]
+    best_ram = results[3]
+    best_flash = results[4]
+    best_macc = results[5]
+    architecure_explored_count = algo.explored_model_count
+    architecture_search_path = algo.feasible_solutions
+    architecure_explored = algo.explored_model_configs
+    infeasible_architectures = algo.infeasible_configarations
 
-print(data)
 
+
+    data  = {
+        "best_k" : best_k,
+        "best_c" : best_c,
+        "best_acc" : best_acc,
+        "best_ram" : best_ram,
+        "best_flash" : best_flash,
+        "best_macc" : best_macc,
+        "architecure_explored_count" : architecure_explored_count,
+        "architecture_search_path" : architecture_search_path,
+        "architecure_explored" : architecure_explored,
+        "infeasible_architectures" : infeasible_architectures
+    }
+
+    print(data)
+else:
+    best_k = myK
+    best_c = myC
 
 #Full Training with the Best Architecture #########################################################
 
@@ -170,6 +188,7 @@ print(data)
 # to maximize its generalization capabilities.
 
 file_path = "bestmodel.h5"
+
 if val_subjects is not None:
     checkpoint = ModelCheckpoint(file_path, monitor='val_accuracy', verbose=1, save_best_only=True, mode='max')
     early = EarlyStopping(monitor="val_accuracy", mode="max", patience=10, verbose=1)
@@ -186,7 +205,7 @@ print(best_model)
 if val_subjects is not None:
    training_log = best_model.fit(X_train, Y_train, validation_data=val_ds, epochs=500, batch_size=batch_size, callbacks=callbacks_list,class_weight=class_weights, verbose=1)
 else:
-    training_log = best_model.fit(X_train, Y_train, epochs=150, batch_size=batch_size,class_weight=class_weights, verbose=1)
+    training_log = best_model.fit(X_train, Y_train, epochs=100, batch_size=batch_size,class_weight=class_weights, verbose=1)
 
 best_model.save("bestmodel.h5")
 
@@ -204,7 +223,7 @@ if 'val_loss' in history:
     plt.plot(epochs, history['val_loss'], label='Validation Loss')
 plt.xlabel('Epoch')
 plt.ylabel('Loss')
-plt.title('Training vs Validation Loss')
+plt.title('Training Loss')
 plt.legend()
 plt.grid(True)
 
@@ -215,10 +234,11 @@ if 'val_accuracy' in history:
     plt.plot(epochs, history['val_accuracy'], label='Validation Accuracy')
 plt.xlabel('Epoch')
 plt.ylabel('Accuracy')
-plt.title('Training vs Validation Accuracy')
+plt.title('Training Accuracy')
 plt.legend()
 plt.grid(True)
 
 plt.tight_layout()
+plt.show()
 
 print("Numero di epoche eseguite:", len(history['loss']))

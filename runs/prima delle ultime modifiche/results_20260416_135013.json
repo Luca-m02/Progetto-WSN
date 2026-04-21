@@ -1,0 +1,167 @@
+{
+    "run_name": "20260416_135013",
+    "train_subjects": [
+        "s13",
+        "s02",
+        "s14",
+        "s06",
+        "s03",
+        "s12",
+        "s21",
+        "s04",
+        "s05",
+        "s19",
+        "s17",
+        "s22",
+        "s23",
+        "s08",
+        "s11",
+        "s15",
+        "s20",
+        "s07"
+    ],
+    "test_subjects": [
+        "s16",
+        "s10",
+        "s01",
+        "s09",
+        "s18"
+    ],
+    "vaidation_subjects": null,
+    "window_size": 128,
+    "window_shift": 32,
+    "training_data_shape": {
+        "X": [
+            5803,
+            128,
+            8
+        ],
+        "Y": [
+            5803
+        ],
+        "transitions": [
+            5803
+        ]
+    },
+    "val_data_shape": null,
+    "testing_data_shape": {
+        "X": [
+            1517,
+            128,
+            8
+        ],
+        "Y": [
+            1517
+        ],
+        "transitions": [
+            1517
+        ]
+    },
+    "scaling": "No scaling",
+    "standardization": "Standardization with dataset ranges",
+    "model_summary": [
+        {
+            "name": "input_13",
+            "type": "InputLayer",
+            "output_shape": [
+                null,
+                128,
+                8
+            ],
+            "activation": null
+        },
+        {
+            "name": "separable_conv1d_34",
+            "type": "SeparableConv1D",
+            "output_shape": null,
+            "activation": "relu"
+        },
+        {
+            "name": "max_pooling1d_22",
+            "type": "MaxPooling1D",
+            "output_shape": null,
+            "activation": null
+        },
+        {
+            "name": "separable_conv1d_35",
+            "type": "SeparableConv1D",
+            "output_shape": null,
+            "activation": "relu"
+        },
+        {
+            "name": "max_pooling1d_23",
+            "type": "MaxPooling1D",
+            "output_shape": null,
+            "activation": null
+        },
+        {
+            "name": "separable_conv1d_36",
+            "type": "SeparableConv1D",
+            "output_shape": null,
+            "activation": "relu"
+        },
+        {
+            "name": "global_average_pooling1d_12",
+            "type": "GlobalAveragePooling1D",
+            "output_shape": null,
+            "activation": null
+        },
+        {
+            "name": "dense_24",
+            "type": "Dense",
+            "output_shape": 108,
+            "activation": "relu"
+        },
+        {
+            "name": "dense_25",
+            "type": "Dense",
+            "output_shape": 5,
+            "activation": "softmax"
+        }
+    ],
+    "report": {
+        "SEATED": {
+            "precision": 0.6144578313253012,
+            "recall": 0.9807692307692307,
+            "f1-score": 0.7555555555555555,
+            "support": 52.0
+        },
+        "STANDING_UP": {
+            "precision": 0.9506172839506173,
+            "recall": 0.875,
+            "f1-score": 0.9112426035502958,
+            "support": 176.0
+        },
+        "WALKING": {
+            "precision": 0.9592696629213483,
+            "recall": 0.8847150259067358,
+            "f1-score": 0.9204851752021563,
+            "support": 772.0
+        },
+        "TURNING": {
+            "precision": 0.7461928934010152,
+            "recall": 0.8909090909090909,
+            "f1-score": 0.8121546961325967,
+            "support": 330.0
+        },
+        "SITTING_DOWN": {
+            "precision": 0.8795180722891566,
+            "recall": 0.7807486631016043,
+            "f1-score": 0.8271954674220963,
+            "support": 187.0
+        },
+        "accuracy": 0.8754119973632168,
+        "macro avg": {
+            "precision": 0.8300111487774877,
+            "recall": 0.8824284021373323,
+            "f1-score": 0.8453266995725401,
+            "support": 1517.0
+        },
+        "weighted avg": {
+            "precision": 0.890263785972256,
+            "recall": 0.8754119973632168,
+            "f1-score": 0.8786939647340108,
+            "support": 1517.0
+        }
+    }
+}

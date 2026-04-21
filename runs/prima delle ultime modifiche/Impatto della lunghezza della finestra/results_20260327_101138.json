@@ -1,0 +1,179 @@
+{
+    "run_name": "20260327_101138",
+    "train_subjects": [
+        "s13",
+        "s02",
+        "s14",
+        "s06",
+        "s03",
+        "s12",
+        "s21",
+        "s04",
+        "s05",
+        "s19",
+        "s17",
+        "s22",
+        "s23",
+        "s08",
+        "s11",
+        "s15",
+        "s20",
+        "s07"
+    ],
+    "test_subjects": [
+        "s16",
+        "s10",
+        "s01",
+        "s09",
+        "s18"
+    ],
+    "vaidation_subjects": null,
+    "window_size": 128,
+    "window_shift": 32,
+    "training_data_shape": {
+        "X": [
+            5803,
+            128,
+            6
+        ],
+        "Y": [
+            5803
+        ],
+        "transitions": [
+            5803
+        ]
+    },
+    "val_data_shape": null,
+    "testing_data_shape": {
+        "X": [
+            1517,
+            128,
+            6
+        ],
+        "Y": [
+            1517
+        ],
+        "transitions": [
+            1517
+        ]
+    },
+    "scaling": "No scaling",
+    "standardization": "No standardization",
+    "model_summary": [
+        {
+            "name": "input_18",
+            "type": "InputLayer",
+            "output_shape": [
+                null,
+                128,
+                6
+            ],
+            "activation": null
+        },
+        {
+            "name": "separable_conv1d_52",
+            "type": "SeparableConv1D",
+            "output_shape": null,
+            "activation": "relu"
+        },
+        {
+            "name": "max_pooling1d_35",
+            "type": "MaxPooling1D",
+            "output_shape": null,
+            "activation": null
+        },
+        {
+            "name": "separable_conv1d_53",
+            "type": "SeparableConv1D",
+            "output_shape": null,
+            "activation": "relu"
+        },
+        {
+            "name": "max_pooling1d_36",
+            "type": "MaxPooling1D",
+            "output_shape": null,
+            "activation": null
+        },
+        {
+            "name": "separable_conv1d_54",
+            "type": "SeparableConv1D",
+            "output_shape": null,
+            "activation": "relu"
+        },
+        {
+            "name": "max_pooling1d_37",
+            "type": "MaxPooling1D",
+            "output_shape": null,
+            "activation": null
+        },
+        {
+            "name": "separable_conv1d_55",
+            "type": "SeparableConv1D",
+            "output_shape": null,
+            "activation": "relu"
+        },
+        {
+            "name": "global_average_pooling1d_17",
+            "type": "GlobalAveragePooling1D",
+            "output_shape": null,
+            "activation": null
+        },
+        {
+            "name": "dense_34",
+            "type": "Dense",
+            "output_shape": 324,
+            "activation": "relu"
+        },
+        {
+            "name": "dense_35",
+            "type": "Dense",
+            "output_shape": 5,
+            "activation": "softmax"
+        }
+    ],
+    "report": {
+        "SEATED": {
+            "precision": 0.7115384615384616,
+            "recall": 0.7115384615384616,
+            "f1-score": 0.7115384615384616,
+            "support": 52.0
+        },
+        "STANDING_UP": {
+            "precision": 0.9064748201438849,
+            "recall": 0.7159090909090909,
+            "f1-score": 0.8,
+            "support": 176.0
+        },
+        "WALKING": {
+            "precision": 0.9347496206373292,
+            "recall": 0.7979274611398963,
+            "f1-score": 0.8609364081062194,
+            "support": 772.0
+        },
+        "TURNING": {
+            "precision": 0.6060037523452158,
+            "recall": 0.9787878787878788,
+            "f1-score": 0.7485515643105446,
+            "support": 330.0
+        },
+        "SITTING_DOWN": {
+            "precision": 0.9626865671641791,
+            "recall": 0.6898395721925134,
+            "f1-score": 0.8037383177570093,
+            "support": 187.0
+        },
+        "accuracy": 0.8114700065919578,
+        "macro avg": {
+            "precision": 0.8242906443658141,
+            "recall": 0.7788004929135682,
+            "f1-score": 0.7849529503424469,
+            "support": 1517.0
+        },
+        "weighted avg": {
+            "precision": 0.8557481224858041,
+            "recall": 0.8114700065919578,
+            "f1-score": 0.8172471909697046,
+            "support": 1517.0
+        }
+    }
+}
