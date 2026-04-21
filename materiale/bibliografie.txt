@@ -1,0 +1,3 @@
+https://github.com/GeoTecINIT/tug-automation-sp-sw-rp
+https://zenodo.org/records/8398688
+https://github.com/BidyutSaha/TinyTNAS?tab=readme-ov-file
